@@ -39,7 +39,8 @@ Line 2 — `📁 repo | 🌳 worktree | 🌿 branch`
      "statusLine": {
        "type": "command",
        "command": "~/.claude/claude-statusline/statusline-command.sh",
-       "padding": 2
+       "padding": 2,
+       "refreshInterval": 60
      }
    }
    ```
