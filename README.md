@@ -16,4 +16,8 @@
     - [monitor/](docker/monitor/) — Monitoring stack (Prometheus, Grafana, exporters)
     - [storage/](docker/storage/) — Storage services (PostgreSQL, Cassandra, Memcached, S3mock)
     - [kafka/](docker/kafka/) — Kafka messaging platform and UI
+3. [aws/](aws/) — AWS configuration and helper utilities
+    - [zsh/](aws/zsh/) — Custom ZSH functions for AWS CLI
+        - [aws-functions.zsh](aws/zsh/aws-functions.zsh) — AWS CLI helper functions and SSO profile management
+
 
