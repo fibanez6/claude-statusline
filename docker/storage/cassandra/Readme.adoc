@@ -1,0 +1,130 @@
+= Deploying a three-node Apache Cassandra cluster using Docker compose 
+
+link:https://docs.datastax.com/en/cassandra-oss/3.0/cassandra/initialize/initTOC.html[Doco]
+
+== Explanation 
+
+* *Services*: The YAML defines three services:
+** *cassandra-seed:* This acts as the seed node for the cluster. It has auto-bootstrap disabled (CASSANDRA_AUTO_BOOTSTRAP: false) as other nodes will use it for bootstrapping.
+
+** *cassandra-01 and cassandra-02:* These are the additional Cassandra nodes in the cluster. They depend on the cassandra-seed service to ensure it starts first.
+
+* *Environment Variables:* Several environment variables are set for each Cassandra service:
+** *CASSANDRA_CLUSTER_NAME:* Customize the name of your Cassandra cluster.
+** *CASSANDRA_ENDPOINT_SNITCH:* This enables the GossipingPropertyFileSnitch for cluster discovery. You'll need a separate configuration file for this snitch type (not included here).
+** *CASSANDRA_DC:* Define the datacenter name for all nodes.
+** *CASSANDRA_SEEDS:* (for cassandra1 and cassandra2) This specifies the seed node address (port 9042) to help these nodes join the cluster.
+* *Restart Policy:* All services are set to restart automatically (restart: always).
+* *Volumes:* Persistent storage volumes are defined for each Cassandra service to maintain data across container restarts.
+
+*SimpleStrategy vs LocalStrategy vs NetworkTopologyStrategy*
+
+* *SimpleStrategy*: Use only for a single datacenter and one rack. If you ever intend more than one datacenter, use the NetworkTopologyStrategy.
+----
+CREATE KEYSPACE cluster1 WITH 
+replication = {'class': 'SimpleStrategy', 
+               'replication_factor' : 2}; 
+----
+* *LocalStrategy*: It is the strategy in which we will use a replication strategy for internal purposes such that is used for system and sys_auth keyspaces are internal keyspaces. In Cassandra internal keyspaces implicitly handled by Cassandra's storage architecture for managing authorization and authentication.
+* *NetworkTopologyStrategy*: It is the strategy in which we can store multiple copies of data on different data centers as per need. Highly recommended for most deployments because it is much easier to expand to multiple datacenters when required by future expansion.
+
+  Let's consider an example, cluster1 is a keyspace name in which NetworkTopologyStrategy is a replication strategy and there are two data centers one is east with RF( Replication Factor) = 2 and second is west with RF( Replication Factor) = 3.
+----
+CREATE KEYSPACE cluster1 WITH 
+replication = {'class': 'NetworkTopologyStrategy', 
+               'east' : 2, 'west' : 3}; 
+----
+
+== Notes
+
+* This is a basic example. You might need to adjust settings based on your specific requirements, such as memory allocation, ports, and authentication.
+* Remember to create the configuration file for the GossipingPropertyFileSnitch if you choose to use it.
+* Consider using a container orchestration platform like Kubernetes for managing larger and more complex Cassandra deployments.
+
+== Deploying your Cassandra cluster and running commands 
+
+To deploy your Cassandra cluster, use the Docker CLI in the same folder as your docker-compose.yml to run the following command (the -d causes the containers to run in the background): 
+----
+docker-compose -f cassandra-cluster-compose.yaml up -d
+----
+If you run the `docker ps -a` command,  you should see three running containers:
+----
+docker ps -a
+----
+To access your Cassandra cluster, you can use csqlsh to connect to the container database using the following commands: 
+----
+docker exec -it cassandra-seed cqlsh
+----
+And the node info with: 
+----
+docker exec -it cassandra-seed nodetool info
+----
+ssh access command
+----
+docker exec -it cassandra-seed /bin/bash
+----
+
+== Cqlsh
+----
+cqlsh -u username -p password host_name port
+----
+
+Cqlsh connection: 
+----
+cqlsh cassandra-seed 9042 # from inside of container
+cqlsh localhost 9042      # from local machine
+----
+
+Describe Keyspace
+----
+DESCRIBE KEYSPACES | KEYSPACE <keyspace_name>
+----
+
+== Cassandra Tools
+
+link:https://docs.datastax.com/en/cassandra-oss/3.0/cassandra/tools/toolsTOC.html[nodetool tools]
+
+Node info:
+----
+nodetool info
+----
+
+Node status:
+----
+nodetool status
+----
+
+Describe cluster:
+----
+nodetool describecluster
+----
+
+To output all the tokens of a node:
+----
+nodetool ring
+----
+== Cleaning up 
+
+Once you're done with the database cluster, you can take it down and remove it with the following command: 
+----
+docker-compose -f cassandra-cluster-compose.yaml down
+----
+Remove the volumes as well:
+----
+docker-compose -f cassandra-cluster-compose.yaml down -v
+----
+
+== Troubleshooting
+
+=== Token collision
+
+PROBLEM
+
+Getting the following error:
+----
+Bootstrap Token collision between /172.19.0.4:7000 and /172.19.0.3:7000
+----
+
+SOLUTION
+
+Initialize cassandra-01 and cassandra-02 nodes in sequence

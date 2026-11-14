@@ -1,0 +1,5 @@
+node_custom_time_usage{pid="1", process="/bin/node_exporter"} 15.4
+node_custom_time_usage{pid="11", process="/bin/sh"} 15.4
+node_custom_time_usage{pid="324", process="[tail]"} 15.4
+node_custom_time_usage{pid="365", process="{process.sh}"} 15.4
+node_custom_time_usage{pid="366", process="ps"} 15.4

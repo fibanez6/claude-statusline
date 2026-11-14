@@ -1,0 +1,69 @@
+version: '3'
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:${CONFLUENT_VERSION}
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_SERVER_ID: 1
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+  kafka:
+    image: confluentinc/cp-kafka:${CONFLUENT_VERSION}
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    links:
+      - "zookeeper:zookeeper"
+    depends_on:
+      - zookeeper
+  #    volumes:
+  #      - ./config/log4j.properties:/etc/confluent/docker/log4j.properties.template
+  kafka-setup:
+    image: confluentinc/cp-kafka:${CONFLUENT_VERSION}
+    command: "bash -c 'echo Waiting for Kafka to be ready... && \
+                       cub kafka-ready -b kafka:9092 1 20 && \
+                       kafka-topics --create --if-not-exists --zookeeper zookeeper:2181 --partitions 3 --replication-factor 1 --topic ho-imm-biometrics-submitted-v1 && \
+                       kafka-topics --create --if-not-exists --zookeeper zookeeper:2181 --partitions 3 --replication-factor 1 --topic ho-imm-status.eusettlement-updated && \
+                       kafka-topics --create --if-not-exists --zookeeper zookeeper:2181 --partitions 3 --replication-factor 1 --topic bin-topic && \
+                       kafka-topics --create --if-not-exists --zookeeper zookeeper:2181 --partitions 3 --replication-factor 1 --topic ho-imm-status.immigration-updated'"
+    depends_on:
+      - kafka
+    environment:
+      # The following settings are listed here only to satisfy the image's requirements.
+      # We override the image's `command` anyways, hence this container will not start a broker.
+      KAFKA_BROKER_ID: ignored
+      KAFKA_ZOOKEEPER_CONNECT: ignored
+  kafka-rest-proxy:
+    image: confluentinc/cp-kafka-rest:${CONFLUENT_VERSION}
+    ports:
+      - "18082:8082"
+    environment:
+      KAFKA_REST_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_REST_LISTENERS: http://0.0.0.0:8082/
+      KAFKA_REST_SCHEMA_REGISTRY_URL: http://kafka-schema-registry:8081/
+      KAFKA_REST_HOST_NAME: kafka-rest-proxy
+      KAFKA_REST_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      - kafka
+    links:
+      - "kafka:kafka"
+  kafka-topics-ui:
+    image: landoop/kafka-topics-ui:${KAFKA_TOPICS_UI_VERSION}
+    ports:
+      - "18000:8000"
+    environment:
+      KAFKA_REST_PROXY_URL: "http://kafka-rest-proxy:8082/"
+      PROXY: "true"
+      RECORD_POLL_TIMEOUT: "2000"
+      DEBUG_LOGS_ENABLED: "true"
+    depends_on:
+      - kafka
+      - kafka-rest-proxy
+    links:
+      - "kafka-rest-proxy:kafka-rest-proxy"

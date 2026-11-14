@@ -1,0 +1,149 @@
+version: '3.8'
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    restart: unless-stopped
+    ports:
+      - '9093:9090'
+      # - '9257:9256' # process-exporter
+      # - "9100:9100" # node-exporter
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+      # - ./process_exporter:/etc/process_exporter   # to install process-exporter
+      # - ./node_exporter:/etc/node_exporter         # to install node-exporter
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    networks:
+      - monitoring
+    profiles:
+      - ''
+      - 'node-exporter'
+      - 'process-exporter'
+      - 'grafana-agent'
+  grafana:
+    image: grafana/grafana
+    ports:
+      - '3000:3000'
+    restart: unless-stopped
+    environment:
+      HOST: http://localhost:9093
+      ENV GF_AUTH_ANONYMOUS_ENABLED: true
+      ENV GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - grafana-data:/var/lib/grafana
+    networks:
+      - monitoring
+    depends_on:
+      - prometheus
+    profiles:
+      - ''
+      - 'node-exporter'
+      - 'process-exporter'
+      - 'grafana-agent'
+  node-exporter:
+    # image: prom/node-exporter:latest
+    image: quay.io/prometheus/node-exporter:latest
+    container_name: node-exporter
+    restart: unless-stopped
+    ports:
+      - "9100:9100"
+    volumes:
+      # - /:/host:ro
+      - ./node_exporter/textfile:/etc/textfile
+    command:
+      - '--path.rootfs=/'
+      - '--collector.processes'
+      - '--collector.textfile.directory=/etc/textfile'
+      # - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|dev|host|etc)($$|/)'
+    # expose:
+    #   - 9100
+    networks:
+      - monitoring
+    profiles:
+      - 'node-exporter'
+  process-exporter:
+    image: ncabatoff/process-exporter
+    container_name: process-exporter
+    restart: unless-stopped
+    ports:
+      - "9256:9256"
+    volumes:
+      - ./process_exporter/configs:/config
+      # - /proc:/host/proc # for linux host
+    command:
+      - '-config.path=/config/process-simple-config.yaml'
+      # - '--procfs=/'
+    expose:
+      - 9256
+    networks:
+      - monitoring
+    profiles:
+      - 'process-exporter'
+  grafana-agent:
+    image: grafana/agent:v0.40.3
+    container_name: grafana-agent
+    restart: unless-stopped
+    volumes:
+      - ./grafana-agent/config:/etc/agent-config
+    command:
+      - '--config.file=/etc/agent-config/agent.yaml' # defautl /etc/agent/agent.yaml
+      # - '--metrics.wal-directory=/etc/agent/data'
+    expose:
+      - 9256
+    networks:
+      - monitoring
+    profiles:
+      - 'grafana-agent'
+  # pushgateway:
+  #   image: prom/pushgateway
+  #   container_name: pushgateway
+  #   restart: unless-stopped
+  #   ports:
+  #     - "9091:9091"
+  # vote:
+  #   image: dockersamples/examplevotingapp_vote
+  #   depends_on:
+  #     redis:
+  #       condition: service_healthy 
+  #   ports:
+  #     - "5000:80"
+  #     - '9258:9256' # process-exporter
+  #     - "9101:9100" # node-exporter
+  #   volumes:
+  #     - ./process_exporter:/etc/process_exporter   # to install process-exporter
+  #     - ./node_exporter:/etc/node_exporter         # to install node-exporter
+  #   networks:
+  #     - monitoring
+  #   profiles:
+  #     - ''
+  #   expose:
+  #     - 9256
+  #     - 9100
+  # redis:
+  #   image: redis:alpine
+  #   volumes:
+  #     - "./healthchecks:/healthchecks"
+  #   healthcheck:
+  #     test: /healthchecks/redis.sh
+  #     interval: "5s"
+  #   networks:
+  #     - monitoring
+  #   profiles:
+  #     - ''
+
+
+volumes:
+   prometheus_data: {}
+   grafana-data: {}
+
+networks:
+  monitoring:
+    driver: bridge

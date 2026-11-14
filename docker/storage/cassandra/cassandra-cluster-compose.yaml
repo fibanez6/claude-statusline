@@ -1,0 +1,93 @@
+# version: '3.8'
+
+# make sure that docker machine has enough memory to run the cluster.
+# setting it up to 4GB seems to work.
+
+services:
+  cassandra-seed:
+    image: cassandra:latest
+    container_name: cassandra-seed 
+    hostname: cassandra-node 
+    ports:
+      - 7000:7000
+      - 9042:9042
+    volumes:
+      - cassandra-seed-data:/var/lib/cassandra  # Persistent storage for seed node
+    networks: 
+      - cassandra-net
+    environment: &environment
+        CASSANDRA_CLUSTER_NAME: my-cluster  # Customize cluster name
+        CASSANDRA_SEEDS: cassandra-seed
+        CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch  # Enable property file snitch
+        CASSANDRA_DC: DC1  # Define datacenter name
+        CASSANDRA_AUTO_BOOTSTRAP: false  # Disable auto-bootstrap for seed node
+        # CASSANDRA_PASSWORD_SEEDER: yes
+        # CASSANDRA_PASSWORD: cassandra
+
+    restart: on-failure
+    healthcheck: &healthcheck
+      test: ["CMD-SHELL", "nodetool status"]
+      # test: [ "CMD", "/opt/bitnami/cassandra/bin/cqlsh", "-u cassandra", "-p cassandra" ,"-e \"describe keyspaces\"" ]
+      interval: 1m
+      start_period: 1m
+      timeout: 10s
+      retries: 3
+
+  cassandra-01:
+    image: cassandra:latest
+    container_name: cassandra-01
+    hostname: cassandra-01
+    ports:
+      - 9043:9042
+    volumes:
+      - cassandra-01-data:/var/lib/cassandra
+    networks: 
+      - cassandra-net
+    environment:
+        <<: *environment
+        CASSANDRA_AUTO_BOOTSTRAP: true
+    depends_on:
+      cassandra-seed:
+        # condition: service_started
+        condition: service_healthy
+    restart: on-failure
+    healthcheck: *healthcheck
+  
+  cassandra-02:
+    image: cassandra:latest
+    container_name: cassandra-02
+    hostname: cassandra-02
+    ports: 
+      - 9044:9042
+    volumes:
+      - cassandra-02-data:/var/lib/cassandra
+    networks: 
+      - cassandra-net
+    environment:
+        <<: *environment
+        CASSANDRA_AUTO_BOOTSTRAP: true
+    depends_on:
+      cassandra-01:
+        condition: service_healthy
+    restart: on-failure
+
+  init-sidecar:
+    image: cassandra:latest
+    command: /opt/seed-data.sh
+    volumes:
+      - ./seed-data.sh:/opt/seed-data.sh
+    depends_on:
+      cassandra-seed:
+        condition: service_healthy
+    networks: 
+      - cassandra-net
+    restart: no
+    
+volumes:
+  cassandra-seed-data:  # Persistent storage volume for seed node
+  cassandra-01-data:    # Persistent storage volume for node 1
+  cassandra-02-data:    # Persistent storage volume for node 2
+    
+networks: 
+  cassandra-net:
+   

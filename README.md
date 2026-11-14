@@ -7,8 +7,13 @@
 
 ## Table of Contents
 
-1. [scripts/](scripts/) — Custom Claude scripts
-    - [status-line/](scripts/status-line/) — Status line command scripts
-2. [openTelemetry/](openTelemetry/) — OpenTelemetry integration and observability setup
-    - [claude-telemetry.sh](openTelemetry/claude-telemetry.sh) — Telemetry CLI script
-    - [docker/](openTelemetry/docker/) — Docker-based observability stack
+1. [claude/](claude/) — Custom Claude scripts and configurations
+    - [status-line/](claude/status-line/) — Status line command scripts
+    - [openTelemetry/](claude/openTelemetry/) — OpenTelemetry integration and observability setup
+        - [claude-telemetry.sh](claude/openTelemetry/claude-telemetry.sh) — Telemetry CLI script
+        - [docker/](claude/openTelemetry/docker/) — Docker-based observability stack
+2. [docker/](docker/) — Infrastructure and container stacks
+    - [monitor/](docker/monitor/) — Monitoring stack (Prometheus, Grafana, exporters)
+    - [storage/](docker/storage/) — Storage services (PostgreSQL, Cassandra, Memcached, S3mock)
+    - [kafka/](docker/kafka/) — Kafka messaging platform and UI
+

@@ -1,0 +1,9 @@
+version: '3'
+services:
+  s3mock:
+    image: "adobe/s3mock"
+    ports:
+      - "9090:9090" #http
+      - "9091:9091" #https
+    environment:
+      initialBuckets: ho.ipt.np.h2o

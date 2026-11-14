@@ -1,0 +1,47 @@
+version: "3.1"
+services:
+  postgres:
+    image: postgres
+    container_name: postgres
+    hostname: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: bamboo
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_ENCODING: UTF8
+      POSTGRES_COLLATE: C
+      POSTGRES_COLLATE_TYPE: C
+      PGDATA: /var/lib/postgresql/data/pgdata
+      # add server host = host.docker.internal
+    restart: unless-stopped
+  bamboo:
+    image: atlassian/bamboo
+    container_name: bamboo
+    hostname: bamboo
+    ports:
+      - "8085:8085"
+      - "54663:54663"
+    volumes:
+      - bamboo-data:/var/atlassian/application-data/bamboo
+    depends_on:
+      - postgres
+    environment:
+      CATALINA_OPTS: -Xms256m -Xmx1g
+      BAMBOO_PROXY_NAME:
+      BAMBOO_PROXY_PORT:
+      BAMBOO_PROXY_SCHEME:
+      BAMBOO_DELAYED_START:
+    labels:
+      com.blacklabelops.description: "Atlassian Bamboo"
+      com.blacklabelops.service: "bamboo"
+    restart: unless-stopped
+volumes:
+  postgres-data:
+    external: false
+  bamboo-data:
+    external: false

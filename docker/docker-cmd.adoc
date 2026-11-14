@@ -1,0 +1,26 @@
+= Docker Commnads
+
+== List exposed port of all containers:
+----
+docker container ls 
+----
+with format:
+----
+docker container ls --format "table {{.ID}}\t{{.Names}}\t{{.Ports}}" -a
+----
+
+== I want to connect from a container to a service on the host
+
+DNS name `host.docker.internal`, which resolves to the internal IP address used by the host.
+
+You can also reach the gateway using `gateway.docker.internal`.
+
+== Network Command
+List networks:
+----
+docker network ls
+----
+Inspect Network
+----
+docker network inspect <newly-created-network>
+----
