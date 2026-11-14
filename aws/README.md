@@ -4,14 +4,14 @@ Custom Zsh functions to simplify AWS IAM Identity Center (SSO) authentication, a
 
 ## Features
 
-| Command | Description |
-|---|---|
-| `aws-login` | Interactive AWS account and permission set selection |
-| `aws-sso <profile>` | Force SSO login for a profile |
-| `aws-use <profile>` | Switch profile and authenticate if necessary |
-| `aws-whoami` | Display current AWS account and identity |
-| `aws-profiles` | List configured AWS CLI profiles |
-| `aws-logout` | Log out of all cached SSO sessions |
+| Command             | Description                                          |
+| ------------------- | ---------------------------------------------------- |
+| `aws-login`         | Interactive AWS account and permission set selection |
+| `aws-sso <profile>` | Force SSO login for a profile                        |
+| `aws-use <profile>` | Switch profile and authenticate if necessary         |
+| `aws-whoami`        | Display current AWS account and identity             |
+| `aws-profiles`      | List configured AWS CLI profiles                     |
+| `aws-logout`        | Log out of all cached SSO sessions                   |
 
 ## 1. Prerequisites
 
